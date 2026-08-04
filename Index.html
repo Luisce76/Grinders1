@@ -383,6 +383,7 @@
         <div class="buttons" style="margin-bottom: 16px;">
           <button type="button" class="secondary" id="exportButton">Export Text File</button>
           <button type="button" class="primary" id="emailButton">Email Report</button>
+          <button type="button" class="danger" id="deleteAllButton">Delete All</button>
         </div>
 
         <div id="emptyState" class="empty">No vendor ratings saved yet.</div>
@@ -411,6 +412,7 @@
 
   <script>
     var STORAGE_KEY = "grindersAppRecordsV4";
+    var LAST_INPUT_KEY = "grindersLastInputValues";
     var records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 
     var form = document.getElementById("grinderForm");
@@ -440,6 +442,43 @@
 
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function saveLastInputs() {
+      var lastInputs = {
+        vendorName: vendorName.value,
+        otherVendorName: otherVendorName.value,
+        grinderName: grinderName.value,
+        poNumber: poNumber.value,
+        materialProduced: materialProduced.value,
+        otherMaterialProduced: otherMaterialProduced.value,
+        binLocation: binLocation.value
+      };
+
+      localStorage.setItem(LAST_INPUT_KEY, JSON.stringify(lastInputs));
+    }
+
+    function restoreLastInputs() {
+      var saved = localStorage.getItem(LAST_INPUT_KEY);
+      if (!saved) return;
+
+      var lastInputs = JSON.parse(saved);
+
+      vendorName.value = lastInputs.vendorName || "";
+      otherVendorName.value = lastInputs.otherVendorName || "";
+      grinderName.value = lastInputs.grinderName || "";
+      poNumber.value = lastInputs.poNumber || "";
+      materialProduced.value = lastInputs.materialProduced || "";
+      otherMaterialProduced.value = lastInputs.otherMaterialProduced || "";
+      binLocation.value = lastInputs.binLocation || "";
+
+      var vendorIsOther = vendorName.value === "Other";
+      otherVendorField.hidden = !vendorIsOther;
+      otherVendorName.required = vendorIsOther;
+
+      var materialIsOther = materialProduced.value === "Other";
+      otherMaterialField.hidden = !materialIsOther;
+      otherMaterialProduced.required = materialIsOther;
     }
 
     function cleanCell(value) {
@@ -638,6 +677,24 @@
       render();
     }
 
+    function deleteAllRecords() {
+      if (records.length === 0) {
+        alert("There are no saved entries to delete.");
+        return;
+      }
+
+      var confirmed = confirm(
+        "Are you sure you want to delete all saved entries? This action cannot be undone."
+      );
+
+      if (!confirmed) return;
+
+      records = [];
+      save();
+      render();
+      alert("All saved entries have been deleted.");
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
 
@@ -663,7 +720,9 @@
       }
 
       save();
+      saveLastInputs();
       resetForm();
+      restoreLastInputs();
       render();
     });
 
@@ -688,9 +747,11 @@
     document.getElementById("clearButton").addEventListener("click", resetForm);
     document.getElementById("exportButton").addEventListener("click", exportTextFile);
     document.getElementById("emailButton").addEventListener("click", emailReport);
+    document.getElementById("deleteAllButton").addEventListener("click", deleteAllRecords);
     searchInput.addEventListener("input", render);
     ratingFilter.addEventListener("change", render);
 
+    restoreLastInputs();
     render();
   </script>
 </body>
